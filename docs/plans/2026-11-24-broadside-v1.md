@@ -171,13 +171,13 @@
    Mutations killed: dropping the `once` check; accepting messages from any source; skipping CSRF.
 2. Run it to verify it fails.
 
-   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/`
+   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/*.test.cjs`
    Expected: FAIL
 
 3. Implement, reusing HotDogPress's `JsonErrors` shape for errors.
 4. Run it to verify it passes.
 
-   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/`
+   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/*.test.cjs`
    Expected: PASS
 
 5. Commit "Submissions bridge: polls and forms (D5)".
