@@ -32,7 +32,7 @@ Broadside re-creates the artifact system inside Kanboard, per project. Any agent
 
 ### Broadside plugin (new repo)
 
-- **Schema** for four tables on all three engines: artifacts (project, optional task, title, type, slug, current version, source URL, share token, creator, timestamps, removed flag), versions (artifact, number, body, creator, time), comments (artifact, version, parent, user, body, quote, time) and submissions (artifact, version, form key, user, JSON payload, time).
+- **Schema** for four tables on all three engines: artifacts (project, optional task, title, type, current version, source URL, share token, creator, timestamps, removed flag), versions (artifact, number, body, creator, time), comments (artifact, version, parent, user, body, quote, time) and submissions (artifact, version, form key, user, JSON payload, time).
 - **Models** for each table, with the role checks from D7 in one access helper used by the UI, the bridge endpoints and the API.
 - **Renderer.** Builds the served document: the body (Markdown rendered first), the token sheet, the base sheet, the `broadside` bridge script and the theme class. Sends the sandbox CSP header (D3).
 - **Lint.** Lists hard-coded colours and font families outside the token set, and external scripts outside the allowlist. Its output is the `warnings` list in publish responses, and the test for "follows the contract" in import (D8).
@@ -54,6 +54,8 @@ Broadside re-creates the artifact system inside Kanboard, per project. Any agent
 - **Standing chores:** none. No cron, no workers, no second hostname.
 
 ## Non-goals (v1)
+
+- Slugs. Artifacts are addressed by id; the plan dropped the slug column (YAGNI).
 
 - A separate artifact origin (D3 defers it).
 - Multi-file artifacts and an asset store.
