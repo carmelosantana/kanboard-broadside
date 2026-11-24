@@ -139,7 +139,7 @@
 
 ### Task 7: Comments (review: high)
 
-**Files:** `Model/CommentModel.php`, `Controller/ArtifactController.php` (`comment` POST, `checkCSRFForm`), `Template/artifact/comments.php`, `Api/BroadsideProcedure.php` (`artifactCommentList`, `artifactCommentCreate`), `Assets/js/viewer.js` (quote from selection relayed by the frame bridge), `Test/CommentModelTest.php`, `Test/CommentApiTest.php`
+**Files:** `Model/CommentModel.php`, `Controller/ArtifactController.php` (`comment` POST, `checkCSRFForm`), `Template/artifact/comments.php`, `Api/BroadsideProcedure.php` (`artifactCommentList`, `artifactCommentCreate`), `Assets/js/viewer.js` (quote from selection relayed by the frame bridge), `Assets/js/frame-bridge.js` (on `mouseup`/`keyup` with a non-empty selection, post `broadside:selection` `{nonce, text}` capped at 1,000 chars), `Test/js/` (a `node --test` case for the selection message), `Test/CommentModelTest.php`, `Test/CommentApiTest.php`
 
 1. Add failing tests:
    - `artifactCommentList(project_id, since_id=0, limit=100, artifact_id=0)` returns rows with `id > since_id` in ascending id order, each exactly `{id, artifact_id, artifact_title, url, user_id, username, body, quote, parent_id, version, created_at, publisher_username}`; `limit` caps at 500; comments on removed artifacts are skipped; an outsider gets 403. (This shape is the chat poller's contract, Kanboard #7362; freeze it.)
