@@ -3,12 +3,12 @@
 **Goal:** A buildless Kanboard plugin where any agent publishes per-project HTML or Markdown pages that render sandboxed on the Harbor tokens, with comments, form submissions, share links, import, and a kanboard-mcp `artifact` tool.
 **Mode:** hotspot
 **Spec:** `docs/specs/2026-11-24-broadside-design.md`
-**Test suite:** `cd ~/Projects/Kanboard/kanboard-plugins && ./testing/run-plugin-tests.sh Broadside`
+**Test suite:** `../testing/run-plugin-tests.sh Broadside`
 **Architecture:** `Schema/` (four tables) · `Model/` (ArtifactModel, CommentModel, SubmissionModel, Access, Renderer, Lint, Importer) · `Controller/` (ArtifactController for the tab and viewer, RawController for the sandboxed body, BridgeController for submit/results JSON, ShareController for public links) · `Api/BroadsideProcedure.php` (JSON-RPC) · `Template/` · `Assets/` (css/base.css, css/tokens-fallback.css, js/viewer.js, js/frame-bridge.js) · `CONTRACT.md` (the agent-facing contract). kanboard-mcp gains `artifact.go`.
 
 ## Execution
 
-- **Repo:** `~/Projects/Kanboard/kanboard-plugins/Broadside` (own git repo, branch `main`). Plugin tests run from the parent harness with `./testing/run-plugin-tests.sh Broadside` (host PHP, in-memory SQLite; no Docker). Task 11 touches `~/MCP/kanboard-mcp` on its current branch, committing only `artifact.go`, `artifact_test.go`, `main.go` registration, `api_methods_test.go` and `testdata/broadside-1.0.0-procedures.txt`. Tasks 12 and 13 use Docker for an isolated Kanboard on :8097 (`kb-broadside`), never the shared `kb-suite`.
+- **Repo:** `~/Projects/Kanboard/kanboard-plugins/Broadside` (own git repo, branch `main`). Plugin tests run from the parent harness with `../testing/run-plugin-tests.sh Broadside` (run from this repo) (host PHP, in-memory SQLite; no Docker). Task 11 touches `~/MCP/kanboard-mcp` on its current branch, committing only `artifact.go`, `artifact_test.go`, `main.go` registration, `api_methods_test.go` and `testdata/broadside-1.0.0-procedures.txt`. Tasks 12 and 13 use Docker for an isolated Kanboard on :8097 (`kb-broadside`), never the shared `kb-suite`.
 - Never commit in the parent `kanboard-plugins` repo, never switch branches in either repo, never push.
 
 ## Global Constraints
@@ -27,13 +27,13 @@
 1. Add failing tests. `SchemaTest` creates one row in each of `broadside_artifacts` (id, project_id, task_id NULL, title, type, current_version, source_url NULL, share_token NULL, creator_id, created_at, updated_at, is_removed DEFAULT 0), `broadside_versions` (id, artifact_id, number, body, creator_id, created_at; unique index on artifact_id+number), `broadside_comments` (id, artifact_id, version, parent_id NULL, user_id, body, quote NULL, created_at) and `broadside_submissions` (id, artifact_id, version, form_key, user_id, payload, created_at), asserts a duplicate (artifact_id, number) version insert throws, and asserts deleting the project cascades to all four tables. It fails if the unique index or any `ON DELETE CASCADE` is dropped. `PluginVersionTest` asserts `plugin.json` version == `getPluginVersion()` == `1.0.0`, and that `recommends` is an array of `{plugin, min_version, reason}` with bare versions naming Harbor and AiConnector; it fails if a `>=` prefix appears.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL (classes and tables missing)
 
 3. Implement the three schema files (`VERSION = 1`, `version_1($pdo)`; MySQL body `MEDIUMTEXT`, Postgres `TEXT`, named unique indexes), `plugin.json` (name Broadside, version 1.0.0, kanboard_version `>=1.2.47`, php_version `>=8.4`, homepage `https://github.com/carmelosantana/kanboard-broadside`, recommends Harbor 2.0.0 "tokens and theme for artifact pages" and AiConnector 1.2.0 "rewrites non-conforming imports onto the contract"), and `Plugin.php` with matching getters.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Broadside skeleton and schema".
@@ -45,13 +45,13 @@
 1. Add a failing table-driven test: for each of viewer, member, manager, app admin, outsider and an inactive user, assert `Access::can($userId, $projectId, $action)` for actions `view`, `comment`, `submit`, `publish`, `remove`, `share`. Expected: viewer → view/comment/submit; member → plus publish; manager and app admin → all; outsider and inactive → none. A missing project → none. It fails if member gets `remove`, if viewer gets `publish`, or if an outsider gets `view`.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL (Access missing)
 
 3. Implement `Access` over `projectUserRoleModel->getUserRole()` and `userModel` (`is_active`, app role), with custom project roles treated as member (AgentChat's `AccessPolicy` precedent).
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Access rules (D7)".
@@ -63,13 +63,13 @@
 1. Add failing tests: `publish($projectId, $userId, ['title','type','body','task_id'?,'source_url'?])` creates artifact + version 1 and returns `['artifact_id','version']`; `publish` with `artifact_id` adds version 2, bumps `current_version`, updates `updated_at` and keeps version 1's body unchanged; `type` outside `html|markdown` is refused; a `task_id` from another project is refused; `getVersion($id, $n)` returns that body and `null` for a missing version; `listByProject` returns newest-updated first and skips removed artifacts; `remove` sets `is_removed`. Mutations killed: overwriting the previous version's body; not bumping `current_version`; accepting a foreign task.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement `ArtifactModel` (version insert and current_version bump in one transaction; body size limit 5 MB, refused above it).
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Artifacts with immutable versions (D2)".
@@ -84,13 +84,13 @@
    Mutations killed: dropping `sandbox` from the CSP; serving Markdown with HTML unescaped; reading the token file from a request-supplied path.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement. `base.css` styles plain semantic HTML on the tokens only (body, headings, links, tables, code/pre, blockquote, hr, `.card`, `button`, `input/select/textarea`, `.bs-doc` max width), with no hard-coded colours. `frame-bridge.js` defines `window.broadside = { submit, results, onTheme }` over `parent.postMessage` with a per-load nonce embedded by the renderer, and applies `broadside:theme` messages by swapping the `theme-*`/`preset-*` classes. The raw controller overrides Kanboard's CSP header with the one above.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Sandboxed renderer on Harbor tokens (D3, D4, D9)".
@@ -108,13 +108,13 @@
    Mutations killed: skipping the Access check in publish; returning a removed artifact from get.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement the procedure class (untyped params, all logic in models) and write `CONTRACT.md`: the tokens and what each means, base styles you get for free, the two types, the bridge API with a poll example, the CDN allowlist and the no-network rule, and a minimal example page.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "JSON-RPC publish/get/list/contract/remove (D10)".
@@ -126,13 +126,13 @@
 1. Add failing tests: the list page for a viewer shows each artifact's title, type, publisher and version, newest first, and the empty state ("No artifacts yet" with how agents publish) when none; the show page contains `<iframe sandbox="allow-scripts allow-popups allow-forms allow-modals"` (never `allow-same-origin`) whose `src` is the raw route with the viewer's theme/preset, a version picker listing every version, and a `data-csrf` reusable token; an outsider gets 404; the menu item renders only with project access; a task with linked artifacts lists them in its sidebar. Mutation killed: adding `allow-same-origin` to the iframe.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement with `helper->layout->project(...)`, Harbor-friendly markup (list toolbar: title search first, primary action last), and `viewer.js` relaying theme changes into the frame (posts `broadside:theme` when `<html>` classes change, via a MutationObserver).
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Project Artifacts tab and viewer (D1)".
@@ -148,13 +148,13 @@
    Mutations killed: `>=` instead of `>` on the cursor; ordering by created_at; leaking another project's comments when `artifact_id` belongs elsewhere.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement; the panel renders bodies through Kanboard's Markdown helper.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Comments, threads and the poller contract (D6)".
@@ -171,13 +171,13 @@
    Mutations killed: dropping the `once` check; accepting messages from any source; skipping CSRF.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside && node --test Broadside/Test/js/`
+   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/`
    Expected: FAIL
 
 3. Implement, reusing HotDogPress's `JsonErrors` shape for errors.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside && node --test Broadside/Test/js/`
+   Run: `../testing/run-plugin-tests.sh Broadside && node --test Test/js/`
    Expected: PASS
 
 5. Commit "Submissions bridge: polls and forms (D5)".
@@ -189,13 +189,13 @@
 1. Add failing tests: `artifactShare(id, true)` by a manager mints a 32-byte random URL-safe token and returns the public URL, `false` clears it (old URL 404s), a member gets 403; an anonymous GET of the public URL returns the rendered page with the same sandbox CSP, no comments panel and no bridge `submit` (the bridge reports `broadside.readOnly === true`); an unknown token 404s. Mutation killed: comparing tokens with `==` on a prefix (use exact `hash_equals` on a stored value); leaving the token valid after unshare.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Revocable public share links (D7)".
@@ -210,13 +210,13 @@
    Mutations killed: calling AI for conforming content; failing the import when AI is absent.
 2. Run it to verify it fails.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
 3. Implement.
 4. Run it to verify it passes.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 5. Commit "Lint, upload and AI-assisted import (D8)".
@@ -267,7 +267,7 @@
 1. Write README (what it is, install, agent quick start pointing at `artifactGetContract`), CHANGELOG 1.0.0, and copy the release workflow.
 2. Run the full suite on sqlite, then `DB_DRIVER=mysql` and `DB_DRIVER=postgres` with `testing/run-realdb-tests.sh` if its containers are up.
 
-   Run: `./testing/run-plugin-tests.sh Broadside`
+   Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: PASS
 
 3. Commit. Stop: creating the GitHub repo, pushing, tagging, the directory PR and installing on projects.madeinnewburgh.com all wait for Carmelo.
