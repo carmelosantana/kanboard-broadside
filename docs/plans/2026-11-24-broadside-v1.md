@@ -129,7 +129,7 @@
    Run: `../testing/run-plugin-tests.sh Broadside`
    Expected: FAIL
 
-3. Implement with `helper->layout->project(...)`, Harbor-friendly markup (list toolbar: title search first, primary action last), and `viewer.js` relaying theme changes into the frame (posts `broadside:theme` when `<html>` classes change, via a MutationObserver).
+3. Implement with `helper->layout->project(...)`, Harbor-friendly markup (list toolbar: title search first, primary action last), and `viewer.js` relaying theme changes into the frame (posts `broadside:theme` when `<html>` classes change, via a MutationObserver). Handshake: take the nonce only from the first `broadside:ready` whose `event.source` is this viewer's own iframe `contentWindow`, and answer it at once with `broadside:theme` carrying the page's current `theme-*`/`preset-*` classes (this resolves Harbor's `auto` theme, which the server paints dark). Add a `node --test` case under `Test/js/` for that handshake with a fake window.
 4. Run it to verify it passes.
 
    Run: `../testing/run-plugin-tests.sh Broadside`
