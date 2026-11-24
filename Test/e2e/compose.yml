@@ -1,0 +1,14 @@
+# Isolated Kanboard for Broadside demos. Never the shared kb-suite.
+name: kb-broadside
+services:
+  kanboard:
+    image: kanboard/kanboard:v1.2.47
+    container_name: kb-broadside
+    ports:
+      - "127.0.0.1:8097:80"
+    volumes:
+      - /home/carmelo/Projects/Kanboard/kanboard-plugins/Broadside:/var/www/app/plugins/Broadside:ro
+      - /home/carmelo/Projects/Kanboard/kanboard-plugins/Harbor:/var/www/app/plugins/Harbor:ro
+      - kb-broadside-data:/var/www/app/data
+volumes:
+  kb-broadside-data:
