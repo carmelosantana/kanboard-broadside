@@ -1,6 +1,10 @@
 // Demo-2 shots: the imported claude.ai brief, v1 (as imported) vs v3 (restyled onto tokens). Usage: node demo2.mjs <outdir>
+// PLAYWRIGHT_ROOT: directory whose node_modules holds playwright (default: ../../.., the folder above this repo).
 import { createRequire } from 'node:module';
-const require = createRequire('/home/carmelo/Projects/Kanboard/kanboard-plugins/package.json');
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = resolve(process.env.PLAYWRIGHT_ROOT ?? fileURLToPath(new URL('../../..', import.meta.url)));
+const require = createRequire(join(root, 'package.json'));
 const { chromium } = require('playwright');
 const out = process.argv[2], base = 'http://127.0.0.1:8097';
 const browser = await chromium.launch();
