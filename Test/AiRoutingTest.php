@@ -54,10 +54,17 @@ class AiRoutingTest extends Base
 
     public function testRewriterAttributesTheImport(): void
     {
-        // AiConnector 1.7+: withAttribution() records the array and returns the same stub.
+        // AiConnector 1.7+: like the real one, withAttribution() returns a CLONE carrying the
+        // attribution; structured() records the attribution it runs with into $seen, shared by
+        // every clone. A discarded clone shows up as null.
         $registry = new class {
-            public ?array $attribution = null;
-            public array $structured = [];
+            public \ArrayObject $seen;
+            private ?array $attribution = null;
+
+            public function __construct()
+            {
+                $this->seen = new \ArrayObject();
+            }
 
             public function resolve(string $feature, ?int $projectId = null, ?string $pick = null): string
             {
@@ -66,14 +73,15 @@ class AiRoutingTest extends Base
 
             public function withAttribution(array $a): static
             {
-                $this->attribution = $a;
+                $clone = clone $this;
+                $clone->attribution = $a;
 
-                return $this;
+                return $clone;
             }
 
             public function structured(array $messages, string $schema, ?string $profileId = null): array
             {
-                $this->structured[] = $profileId;
+                $this->seen[] = [$profileId, $this->attribution];
 
                 return ['html' => '<p>ok</p>'];
             }
@@ -82,8 +90,7 @@ class AiRoutingTest extends Base
         $result = (new AiConnectorRewriter($registry))->structured([], '{}', 7);
 
         $this->assertSame(['html' => '<p>ok</p>'], $result);
-        $this->assertSame(['feature' => 'broadside.rewrite', 'project_id' => 7], $registry->attribution);
-        $this->assertSame(['profile-a'], $registry->structured, 'structured() ran on the attributed registry');
+        $this->assertSame([['profile-a', ['feature' => 'broadside.rewrite', 'project_id' => 7]]], $registry->seen->getArrayCopy(), 'structured() ran on the attributed clone');
     }
 
     public function testARegistryWithoutAttributionStillRewrites(): void
