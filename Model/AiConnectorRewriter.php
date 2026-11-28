@@ -39,7 +39,12 @@ final class AiConnectorRewriter implements AiRewriter
             throw new \RuntimeException('AI rewriting is not available.');
         }
 
-        return $this->registry->structured($messages, $schema, $profile);
+        // AiConnector 1.7.0+ attributes the spend for Purser; older versions are called as before.
+        $registry = method_exists($this->registry, 'withAttribution')
+            ? $this->registry->withAttribution(['feature' => self::FEATURE, 'project_id' => $projectId])
+            : $this->registry;
+
+        return $registry->structured($messages, $schema, $profile);
     }
 
     private function profileFor(int $projectId): string

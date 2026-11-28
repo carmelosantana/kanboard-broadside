@@ -15,8 +15,8 @@
         },
         {
             "plugin": "AiConnector",
-            "min_version": "1.4.0",
-            "reason": "rewrites non-conforming imports onto the contract"
+            "min_version": "1.7.0",
+            "reason": "rewrites non-conforming imports onto the contract, and attributes its AI spend for Purser"
         }
     ]
 }

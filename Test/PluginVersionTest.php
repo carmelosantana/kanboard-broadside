@@ -14,6 +14,7 @@ class PluginVersionTest extends Base
 
         $this->assertIsArray($manifest->recommends);
         $versions = [];
+        $reasons = [];
         foreach ($manifest->recommends as $recommendation) {
             $this->assertIsObject($recommendation);
             $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/D', $recommendation->min_version);
@@ -21,7 +22,9 @@ class PluginVersionTest extends Base
             $this->assertNotSame('', trim($recommendation->reason));
             $this->assertArrayNotHasKey($recommendation->plugin, $versions);
             $versions[$recommendation->plugin] = $recommendation->min_version;
+            $reasons[$recommendation->plugin] = $recommendation->reason;
         }
-        $this->assertEquals(['Harbor' => '2.0.0', 'AiConnector' => '1.4.0'], $versions);
+        $this->assertEquals(['Harbor' => '2.0.0', 'AiConnector' => '1.7.0'], $versions);
+        $this->assertStringEndsWith('and attributes its AI spend for Purser', $reasons['AiConnector']);
     }
 }

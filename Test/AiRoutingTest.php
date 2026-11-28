@@ -52,6 +52,50 @@ class AiRoutingTest extends Base
         $this->assertSame(['profile-a'], $registry->structured);
     }
 
+    public function testRewriterAttributesTheImport(): void
+    {
+        // AiConnector 1.7+: withAttribution() records the array and returns the same stub.
+        $registry = new class {
+            public ?array $attribution = null;
+            public array $structured = [];
+
+            public function resolve(string $feature, ?int $projectId = null, ?string $pick = null): string
+            {
+                return 'profile-a';
+            }
+
+            public function withAttribution(array $a): static
+            {
+                $this->attribution = $a;
+
+                return $this;
+            }
+
+            public function structured(array $messages, string $schema, ?string $profileId = null): array
+            {
+                $this->structured[] = $profileId;
+
+                return ['html' => '<p>ok</p>'];
+            }
+        };
+
+        $result = (new AiConnectorRewriter($registry))->structured([], '{}', 7);
+
+        $this->assertSame(['html' => '<p>ok</p>'], $result);
+        $this->assertSame(['feature' => 'broadside.rewrite', 'project_id' => 7], $registry->attribution);
+        $this->assertSame(['profile-a'], $registry->structured, 'structured() ran on the attributed registry');
+    }
+
+    public function testARegistryWithoutAttributionStillRewrites(): void
+    {
+        // AiConnector 1.4–1.6: no withAttribution(), structured() is called as before.
+        $registry = $this->registry('profile-a');
+        $this->assertFalse(method_exists($registry, 'withAttribution'));
+
+        $this->assertSame(['html' => '<p>ok</p>'], (new AiConnectorRewriter($registry))->structured([], '{}', 7));
+        $this->assertSame(['profile-a'], $registry->structured);
+    }
+
     public function testEmptyResolutionIsUnavailableAndMakesNoCall(): void
     {
         $registry = $this->registry('');
