@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Purser attribution.** Import rewrites are attributed for Purser as the `broadside.rewrite` feature with the import's project. The AiConnector recommendation asks for 1.7.0; AiConnector 1.4–1.6 still rewrites, without Purser attribution.
+
 ## 1.1.0 — 2026-11-27
 
 - **Model routing.** Import rewriting uses AiConnector 1.4.0 model routing as the `broadside.rewrite` feature ("Rewrite imports"): the admin or project profile decides the model, and the rewrite is skipped when none is available. Requires AiConnector 1.4.0 for AI rewriting.
