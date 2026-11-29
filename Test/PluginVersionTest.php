@@ -22,6 +22,6 @@ class PluginVersionTest extends Base
             $this->assertArrayNotHasKey($recommendation->plugin, $versions);
             $versions[$recommendation->plugin] = $recommendation->min_version;
         }
-        $this->assertEquals(['Harbor' => '2.0.0', 'AiConnector' => '1.4.0'], $versions);
+        $this->assertEquals(['Harbor' => '2.3.0', 'AiConnector' => '1.4.0'], $versions);
     }
 }
