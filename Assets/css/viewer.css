@@ -38,6 +38,15 @@
     border-radius: var(--radius, 0.25rem);
 }
 
+.broadside-comments {
+    padding-inline-start: var(--space-4, 1rem);
+    overflow-wrap: anywhere;
+}
+
+.broadside-comment-excerpt {
+    white-space: pre-wrap;
+}
+
 .broadside-confirm {
     display: flex;
     flex-wrap: wrap;

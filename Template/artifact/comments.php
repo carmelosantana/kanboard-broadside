@@ -4,7 +4,7 @@
             'project', 'artifact', 'version', 'versions', 'rawUrl', 'theme', 'preset', 'csrf', 'canShare', 'shareUrl'
         )) ?>
     </div>
-    <aside class="sidebar" id="broadside-comments" aria-labelledby="broadside-comments-heading" style="padding-inline-start: 1rem; overflow-wrap: anywhere">
+    <aside class="sidebar broadside-comments" id="broadside-comments" aria-labelledby="broadside-comments-heading">
         <h3 id="broadside-comments-heading"><?= t('Comments') ?></h3>
         <?php foreach ($comments as $comment): ?>
             <article id="comment-<?= (int) $comment['id'] ?>">
@@ -17,7 +17,7 @@
                     <?php endif ?>
                 </p>
                 <?php if ($comment['quote'] !== null): ?>
-                    <blockquote style="white-space: pre-wrap"><?= $this->text->e($comment['quote']) ?></blockquote>
+                    <blockquote class="broadside-comment-excerpt"><?= $this->text->e($comment['quote']) ?></blockquote>
                 <?php endif ?>
                 <div class="markdown"><?= $this->text->markdown($comment['body']) ?></div>
             </article>
