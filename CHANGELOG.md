@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 — 2026-11-30
 
 - **Purser attribution.** Import rewrites are attributed for Purser as the `broadside.rewrite` feature with the import's project. The AiConnector recommendation asks for 1.7.0; AiConnector 1.4–1.6 still rewrites, without Purser attribution.
 

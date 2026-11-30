@@ -9,7 +9,7 @@ class PluginVersionTest extends Base
     {
         $plugin = new Plugin($this->container);
         $manifest = json_decode(file_get_contents(__DIR__.'/../plugin.json'), false, 512, JSON_THROW_ON_ERROR);
-        $this->assertSame('1.2.0', $plugin->getPluginVersion());
+        $this->assertSame('1.3.0', $plugin->getPluginVersion());
         $this->assertSame($plugin->getPluginVersion(), $manifest->version);
 
         $this->assertIsArray($manifest->recommends);

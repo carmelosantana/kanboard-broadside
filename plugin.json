@@ -1,7 +1,7 @@
 {
     "name": "Broadside",
     "description": "Publish project artifacts as sandboxed HTML or Markdown pages.",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "author": "Carmelo Santana",
     "homepage": "https://github.com/carmelosantana/kanboard-broadside",
     "license": "MIT",
