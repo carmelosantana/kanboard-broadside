@@ -22,7 +22,7 @@ $versionSeparator = str_contains($viewerUrl, '?') ? '&' : '?';
         </ul>
     </details>
     <?php if ($canShare): ?>
-        <form method="post" action="<?= $this->text->e($this->url->to('ShareController', 'toggle', $artifactParams)) ?>">
+        <form class="broadside-share" method="post" action="<?= $this->text->e($this->url->to('ShareController', 'toggle', $artifactParams)) ?>">
             <?= $this->form->csrf() ?>
             <?php if ($shareUrl !== null): ?>
                 <a href="<?= $this->text->e($shareUrl) ?>" rel="noreferrer"><?= t('Public link') ?></a>
