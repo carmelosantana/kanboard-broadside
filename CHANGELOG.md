@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 — Unreleased
+## 1.4.0 — 2026-12-19
 
 - **An MCP tool for reading.** `broadside_artifacts` lists a project's artifacts with a title search and a task filter, reads a page or an older version, lists versions with their authors, and reads comments and poll or form answers. Read-only tokens can use it. It needs McpServer 0.7.0.
 - **Bounded answers.** The tool returns long pages in parts of 64 KiB, and comments and answers in pages of at most 256 KiB, and says where to continue.
