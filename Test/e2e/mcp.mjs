@@ -61,11 +61,11 @@ console.log('PASS tools/list: artifact and broadside_artifacts for a write token
 
 // Written with artifact, read with a read-only token.
 const poll = `<h1>Vote</h1><button id="yes" onclick="broadside.submit('lunch', { choice: 'yes' })">Yes</button>`;
-const { artifact_id, url } = await ok('member', 'artifact', { action: 'publish', project_id: project, task_id: task, title: 'Lunch poll', type: 'html', body: '<h1>Draft</h1>' });
-await ok('manager', 'artifact', { action: 'publish', project_id: project, artifact_id, title: 'Lunch poll', type: 'html', body: poll });
+const { artifact_id, url } = await ok('member', 'artifact', { action: 'publish', project_id: project, task_id: task, title: 'Lunch poll', html: '<h1>Draft</h1>' });
+await ok('manager', 'artifact', { action: 'publish', project_id: project, artifact_id, title: 'Lunch poll', html: poll });
 await ok('member', 'artifact', { action: 'reply', artifact_id, body: 'Please vote today.' });
 const long = 'é😀 page '.repeat(20000);
-const second = (await ok('member', 'artifact', { action: 'publish', project_id: project, title: 'Long notes', type: 'markdown', body: long })).artifact_id;
+const second = (await ok('member', 'artifact', { action: 'publish', project_id: project, title: 'Long notes', markdown: long })).artifact_id;
 
 const listed = await read('viewerRead', 'list', { project_id: project });
 assert.deepEqual([listed.artifacts.map(row => row.artifact_id).sort(), listed.next_offset], [[artifact_id, second].sort(), null]);
@@ -139,5 +139,5 @@ await refused(/^Access denied$/, 'member', READ, { action: 'read', artifact_id: 
 await refused(/^Access denied$/, 'member', READ, { action: 'list', project_id: other });
 await refused(/no version 9/, 'member', READ, { action: 'read', artifact_id, version: 9 });
 await refused(/limit is above the maximum/, 'member', READ, { action: 'list', project_id: project, limit: 101 });
-await refused(/not found|unknown|read/i, 'memberRead', 'artifact', { action: 'publish', project_id: project, title: 'No', type: 'html', body: 'No' });
+await refused(/not found|unknown|read/i, 'memberRead', 'artifact', { action: 'publish', project_id: project, title: 'No', html: 'No' });
 console.log('PASS outsiders, unknown ids and read-only writes are refused');
