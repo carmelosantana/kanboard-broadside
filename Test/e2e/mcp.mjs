@@ -24,7 +24,8 @@ async function call(who, name, args, path = 'mcp') {
     }
     const text = reply.result.content[0].text;
     try {
-        return JSON.parse(text);
+        const result = JSON.parse(text);
+        return typeof result === 'string' ? { text: result } : result;
     } catch {
         return { text };
     }
@@ -32,13 +33,14 @@ async function call(who, name, args, path = 'mcp') {
 
 async function ok(...args) {
     const result = await call(...args);
-    assert.ok(!('refused' in result), `${args[0]} ${args[1]} ${args[2].action}: ${result.refused}`);
+    // Some answers are a bare number, such as the id of a reply.
+    assert.ok(result?.refused === undefined, `${args[0]} ${args[1]} ${args[2].action}: ${result.refused}`);
     return result;
 }
 
 async function refused(pattern, ...args) {
     const result = await call(...args);
-    assert.match(result.refused ?? 'not refused', pattern, `${args[0]} ${args[1]} ${args[2].action}`);
+    assert.match(result?.refused ?? 'not refused', pattern, `${args[0]} ${args[1]} ${args[2].action}`);
     return result.reply;
 }
 
