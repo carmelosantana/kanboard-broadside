@@ -8,6 +8,7 @@ use Kanboard\Plugin\Broadside\Api\BroadsideProcedure;
 use Kanboard\Plugin\Broadside\Model\Access;
 use Kanboard\Plugin\Broadside\Model\AiConnectorRewriter;
 use Kanboard\Plugin\Broadside\Model\ArtifactModel;
+use Kanboard\Plugin\Broadside\Model\McpArtifacts;
 
 class Plugin extends Base
 {
@@ -51,6 +52,21 @@ class Plugin extends Base
         }
     }
 
+    /** Called by McpServer, which checks the caller's token first. See mcp-tools.json. */
+    public function getMcpHandlers(): array
+    {
+        $artifacts = new McpArtifacts($this->container);
+
+        return [
+            'listArtifacts' => $artifacts->list(...),
+            'readArtifact' => $artifacts->read(...),
+            'listVersions' => $artifacts->versions(...),
+            'listComments' => $artifacts->comments(...),
+            'listSubmissions' => $artifacts->submissions(...),
+            'readContract' => $artifacts->contract(...),
+        ];
+    }
+
     public function getPluginName(): string
     {
         return 'Broadside';
@@ -63,7 +79,7 @@ class Plugin extends Base
 
     public function getPluginVersion(): string
     {
-        return '1.3.1';
+        return '1.4.0';
     }
 
     public function getPluginAuthor(): string

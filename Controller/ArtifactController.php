@@ -6,6 +6,7 @@ use InvalidArgumentException;
 use Kanboard\Controller\BaseController;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use Kanboard\Plugin\Broadside\Model\Access;
+use Kanboard\Plugin\Broadside\Model\ArtifactModel;
 use Kanboard\Plugin\Broadside\Model\CommentModel;
 use Kanboard\Plugin\Broadside\Model\Importer;
 
@@ -26,7 +27,7 @@ class ArtifactController extends BaseController
         $artifacts = $this->container['broadsideArtifactModel']->listByProject($projectId);
         $hasArtifacts = $artifacts !== [];
         if ($search !== '') {
-            $artifacts = array_filter($artifacts, static fn ($artifact) => mb_stripos($artifact['title'], $search) !== false);
+            $artifacts = ArtifactModel::matching($artifacts, $search);
         }
 
         $publishers = [];
@@ -116,8 +117,7 @@ class ArtifactController extends BaseController
             $this->request->getStringParam('version', (string) $artifact['current_version']),
             FILTER_VALIDATE_INT
         );
-        $versions = array_map('intval', $this->db->table('broadside_versions')->eq('artifact_id', $artifactId)
-            ->orderBy('number', 'DESC')->findAllByColumn('number'));
+        $versions = array_map('intval', array_column($this->container['broadsideArtifactModel']->versions($artifactId), 'number'));
 
         if (! in_array($version, $versions, true)) {
             $this->response->status(404);

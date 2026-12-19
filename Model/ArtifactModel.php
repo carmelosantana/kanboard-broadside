@@ -5,6 +5,7 @@ namespace Kanboard\Plugin\Broadside\Model;
 use InvalidArgumentException;
 use Kanboard\Core\Base;
 use Kanboard\Core\Controller\AccessForbiddenException;
+use PDO;
 use Throwable;
 
 /** Artifact storage and share link management. */
@@ -107,6 +108,37 @@ class ArtifactModel extends Base
     {
         return $this->db->table('broadside_artifacts')->eq('project_id', $projectId)->eq('is_removed', 0)
             ->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->findAll();
+    }
+
+    /** One page of the project's artifacts in the order of the Artifacts tab, with the publisher's username. */
+    public function page(int $projectId, string $search, int $taskId, int $limit, int $offset): array
+    {
+        $sql = 'SELECT a.*, u.username AS publisher_username
+                FROM broadside_artifacts a LEFT JOIN users u ON u.id = a.creator_id
+                WHERE a.project_id = ? AND a.is_removed = 0'.($taskId === 0 ? '' : ' AND a.task_id = ?')
+            .' ORDER BY a.updated_at DESC, a.id DESC';
+        $params = $taskId === 0 ? [$projectId] : [$projectId, $taskId];
+        $search = trim($search);
+        if ($search === '') {
+            return $this->db->execute($sql." LIMIT $limit OFFSET $offset", $params)->fetchAll(PDO::FETCH_ASSOC);
+        }
+
+        return array_slice(self::matching($this->db->execute($sql, $params)->fetchAll(PDO::FETCH_ASSOC), $search), $offset, $limit);
+    }
+
+    /** Artifacts with the text in their title. Done here because the databases fold case differently. */
+    public static function matching(array $artifacts, string $search): array
+    {
+        return array_filter($artifacts, static fn (array $artifact): bool => mb_stripos($artifact['title'], $search) !== false);
+    }
+
+    /** Version number, author and time, newest first. */
+    public function versions(int $id, ?int $limit = null, int $offset = 0): array
+    {
+        return $this->db->execute('SELECT v.number, v.created_at, u.username
+            FROM broadside_versions v LEFT JOIN users u ON u.id = v.creator_id
+            WHERE v.artifact_id = ? ORDER BY v.number DESC'.($limit === null ? '' : " LIMIT $limit OFFSET $offset"), [$id])
+            ->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function remove(int $id): bool
