@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0 — Unreleased
+## 1.5.0 — 2026-12-25
 
 - **For apps that show artifacts.** `artifactListState(project_id)` returns a short text that changes whenever `artifactList` would answer something else. An app can ask often and call `artifactList` only when it differs.
 - `artifactList` also returns each artifact's `task_id`, or null.
