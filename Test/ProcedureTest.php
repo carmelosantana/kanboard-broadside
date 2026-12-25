@@ -130,6 +130,20 @@ class ProcedureTest extends Base
         ], json_decode($response, true)['error']);
     }
 
+    /** Beige Code finds a Broadside that does not announce itself by this answer, which reads nothing. */
+    public function testListWithoutAProjectIsInvalidParams(): void
+    {
+        $this->loginAs('viewer');
+        $server = $this->container['api'];
+        $response = RequestParser::create()
+            ->withProcedureHandler($server->getProcedureHandler())
+            ->withMiddlewareHandler($server->getMiddlewareHandler())
+            ->withPayload(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'artifactList'])
+            ->parse();
+
+        $this->assertSame(-32602, json_decode($response, true)['error']['code']);
+    }
+
     public function testViewerListsArtifactSummaries(): void
     {
         $published = $this->publishReport();
@@ -145,7 +159,66 @@ class ProcedureTest extends Base
             'updated_at' => $rows[0]['updated_at'],
             'url' => $published['url'],
             'publisher_username' => 'member',
+            'task_id' => null,
         ], $rows[0]);
+    }
+
+    public function testListNamesTheLinkedTask(): void
+    {
+        $task = $this->container['taskCreationModel']->create(['title' => 'Linked', 'project_id' => $this->project]);
+        $this->loginAs('member');
+        $this->procedure->artifactPublish($this->project, 'Report', 'x', 'html', 0, $task);
+
+        $this->assertSame($task, $this->procedure->artifactList($this->project)[0]['task_id']);
+    }
+
+    public function testListStateChangesWithEveryChangeToTheListAndOnlyThen(): void
+    {
+        $task = $this->container['taskCreationModel']->create(['title' => 'Linked', 'project_id' => $this->project]);
+        $this->loginAs('manager');
+        $state = fn (): string => $this->container['api']->getProcedureHandler()
+            ->executeProcedure('artifactListState', ['project_id' => $this->project])['state'];
+        $publish = fn (string $title, int $id = 0, int $task = 0): int => $this->procedure
+            ->artifactPublish($this->project, $title, 'x', 'html', $id, $task)['artifact_id'];
+
+        $seen = [$state()];
+        $first = $publish('First');
+        $seen[] = $state();
+        $second = $publish('Second');
+        $seen[] = $state();
+        $publish('First, renamed', $first);
+        $seen[] = $state();
+        $publish('First, renamed', $first, $task);
+        $seen[] = $state();
+        $this->container['taskModel']->remove($task);
+        $seen[] = $state();
+        $this->procedure->artifactRemove($second);
+        $seen[] = $state();
+        $this->container['db']->table('users')->eq('username', 'manager')->update(['username' => 'renamed']);
+        $seen[] = $state();
+        $this->container['db']->table('broadside_artifacts')->eq('id', $first)->update(['updated_at' => 1]);
+        $seen[] = $state();
+        $this->assertSame($seen, array_unique($seen), 'All of this happens within a second, so time alone cannot tell');
+
+        $before = $state();
+        $this->procedure->artifactCommentCreate($first, 'A comment is not a change to the list');
+        $this->loginAs('viewer');
+        $this->assertSame($before, $state());
+    }
+
+    public function testListStateIsRefusedOutsideTheProjectAndTellsProjectsApart(): void
+    {
+        $this->publishReport();
+        $this->loginAs('outsider');
+        $this->assertForbidden(fn () => $this->procedure->artifactListState($this->project));
+        $this->assertNotSame('', $this->procedure->artifactListState($this->otherProject)['state']);
+    }
+
+    public function testItAnnouncesItselfToBeigeCode(): void
+    {
+        $announced = array_map(fn ($listener) => $listener(), $this->container['hook']->getListeners('beige:addons'));
+
+        $this->assertSame([[['id' => 'artifacts', 'api' => 1, 'scope' => 'project']]], $announced);
     }
 
     public function testContractIsServedVerbatim(): void
@@ -214,6 +287,7 @@ class ProcedureTest extends Base
             fn () => $this->procedure->artifactPublish($this->project, 'Report', '<h1>Report</h1>'),
             fn () => $this->procedure->artifactGet(1),
             fn () => $this->procedure->artifactList($this->project),
+            fn () => $this->procedure->artifactListState($this->project),
             fn () => $this->procedure->artifactGetContract(),
             fn () => $this->procedure->artifactRemove(1),
         ];

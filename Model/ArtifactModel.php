@@ -110,6 +110,19 @@ class ArtifactModel extends Base
             ->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->findAll();
     }
 
+    /**
+     * A short text that differs whenever the project's list does. The version stands for the title: only
+     * a publish changes either, and two publishes can share one second.
+     */
+    public function listState(int $projectId): string
+    {
+        $rows = $this->db->execute('SELECT a.id, a.current_version, a.updated_at, a.task_id, u.username
+            FROM broadside_artifacts a LEFT JOIN users u ON u.id = a.creator_id
+            WHERE a.project_id = ? AND a.is_removed = 0 ORDER BY a.id', [$projectId])->fetchAll(PDO::FETCH_NUM);
+
+        return substr(hash('sha256', serialize($rows)), 0, 16);
+    }
+
     /** One page of the project's artifacts in the order of the Artifacts tab, with the publisher's username. */
     public function page(int $projectId, string $search, int $taskId, int $limit, int $offset): array
     {

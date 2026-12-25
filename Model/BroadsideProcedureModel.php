@@ -62,7 +62,6 @@ final class BroadsideProcedureModel extends Base
 
         return $this->summary($artifact) + [
             'project_id' => (int) $artifact['project_id'],
-            'task_id' => $artifact['task_id'] === null ? null : (int) $artifact['task_id'],
             'source_url' => $artifact['source_url'],
             'creator_id' => (int) $artifact['creator_id'],
             'created_at' => (int) $artifact['created_at'],
@@ -73,13 +72,14 @@ final class BroadsideProcedureModel extends Base
 
     public function list(mixed $projectId): array
     {
-        $userId = $this->requireUser();
-        $projectId = $this->integerParam($projectId, 'project_id', 1);
-        if (! (new Access($this->container))->can($userId, $projectId, 'view')) {
-            throw new AccessDeniedException();
-        }
+        $projectId = $this->requireViewer($projectId);
 
         return array_map($this->summary(...), $this->container['broadsideArtifactModel']->listByProject($projectId));
+    }
+
+    public function listState(mixed $projectId): array
+    {
+        return ['state' => $this->container['broadsideArtifactModel']->listState($this->requireViewer($projectId))];
     }
 
     public function getContract(): string
@@ -91,11 +91,7 @@ final class BroadsideProcedureModel extends Base
 
     public function listComments(mixed $projectId, mixed $sinceId, mixed $limit, mixed $artifactId): array
     {
-        $userId = $this->requireUser();
-        $projectId = $this->integerParam($projectId, 'project_id', 1);
-        if (! (new Access($this->container))->can($userId, $projectId, 'view')) {
-            throw new AccessDeniedException();
-        }
+        $projectId = $this->requireViewer($projectId);
 
         $sinceId = $this->integerParam($sinceId, 'since_id', 0);
         $limit = $this->integerParam($limit, 'limit', PHP_INT_MIN);
@@ -185,6 +181,17 @@ final class BroadsideProcedureModel extends Base
         return [$projectId, $userId];
     }
 
+    private function requireViewer(mixed $projectId): int
+    {
+        $userId = $this->requireUser();
+        $projectId = $this->integerParam($projectId, 'project_id', 1);
+        if (! (new Access($this->container))->can($userId, $projectId, 'view')) {
+            throw new AccessDeniedException();
+        }
+
+        return $projectId;
+    }
+
     private function requireUser(): int
     {
         $userId = (int) $this->userSession->getId();
@@ -218,6 +225,7 @@ final class BroadsideProcedureModel extends Base
             'updated_at' => (int) $artifact['updated_at'],
             'url' => $this->viewerUrl($id),
             'publisher_username' => $publisher['username'] ?? null,
+            'task_id' => $artifact['task_id'] === null ? null : (int) $artifact['task_id'],
         ];
     }
 

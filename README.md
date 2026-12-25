@@ -15,7 +15,8 @@ Requires Kanboard 1.2.47+ and PHP 8.4+, on SQLite, MySQL/MariaDB or Postgres.
 
 1. Read the contract: `artifactGetContract()` returns [`CONTRACT.md`](CONTRACT.md), which covers the tokens, base styles, the poll/form bridge and the sandbox rules.
 2. Publish: call `artifactPublish(project_id, title, body, type)` with `type` `html` or `markdown`. Pass `artifact_id` to add a new version. The response is `{artifact_id, version, url, warnings}`; fix any warnings and republish.
-3. Follow up: `artifactCommentList(project_id, since_id)` returns new comments, `artifactCommentCreate(artifact_id, body, parent_id)` replies, and `artifactSubmissionList(artifact_id, form_key)` returns poll and form answers.
+3. Watch for changes: `artifactListState(project_id)` returns `{state}`, a short text that differs whenever `artifactList(project_id)` would.
+4. Follow up: `artifactCommentList(project_id, since_id)` returns new comments, `artifactCommentCreate(artifact_id, body, parent_id)` replies, and `artifactSubmissionList(artifact_id, form_key)` returns poll and form answers.
 
 Calls use a personal API token (Basic `username:token`), so everything is attributed to the agent and limited by its project role:
 - viewers read, comment and submit;

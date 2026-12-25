@@ -36,6 +36,11 @@ final class BroadsideProcedure
         return $this->model->list($project_id);
     }
 
+    public function artifactListState($project_id): array
+    {
+        return $this->model->listState($project_id);
+    }
+
     public function artifactGetContract(): string
     {
         return $this->model->getContract();

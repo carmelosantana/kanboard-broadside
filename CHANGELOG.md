@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 — Unreleased
+
+- **For apps that show artifacts.** `artifactListState(project_id)` returns a short text that changes whenever `artifactList` would answer something else. An app can ask often and call `artifactList` only when it differs.
+- `artifactList` also returns each artifact's `task_id`, or null.
+- Broadside announces itself to Beige Code through ModMenu 1.14 (`beige:addons`). Nothing changes without it.
+
 ## 1.4.0 — 2026-12-19
 
 - **An MCP tool for reading.** `broadside_artifacts` lists a project's artifacts with a title search and a task filter, reads a page or an older version, lists versions with their authors, and reads comments and poll or form answers. Read-only tokens can use it. It needs McpServer 0.7.0.

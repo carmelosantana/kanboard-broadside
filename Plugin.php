@@ -27,6 +27,9 @@ class Plugin extends Base
             ['id' => AiConnectorRewriter::FEATURE, 'label' => t('Rewrite imports'), 'plugin' => 'Broadside'],
         ]);
 
+        // Tells Beige Code what it can show. Every artifact call checks the project itself.
+        $this->hook->on('beige:addons', static fn (): array => [['id' => 'artifacts', 'api' => 1, 'scope' => 'project']]);
+
         $access = new Access($this->container);
         $canView = fn (int $projectId): bool => $access->can((int) $this->userSession->getId(), $projectId, 'view');
         foreach (['template:project:dropdown', 'template:project-header:view-switcher', 'template:project:sidebar'] as $hook) {
@@ -79,7 +82,7 @@ class Plugin extends Base
 
     public function getPluginVersion(): string
     {
-        return '1.4.0';
+        return '1.5.0';
     }
 
     public function getPluginAuthor(): string
