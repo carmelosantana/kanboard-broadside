@@ -172,6 +172,24 @@ class ProcedureTest extends Base
         $this->assertSame($task, $this->procedure->artifactList($this->project)[0]['task_id']);
     }
 
+    public function testATaskMovedToAnotherProjectIsNoLongerNamed(): void
+    {
+        $task = $this->container['taskCreationModel']->create(['title' => 'Linked', 'project_id' => $this->project]);
+        $this->loginAs('member');
+        $id = $this->procedure->artifactPublish($this->project, 'Report', 'x', 'html', 0, $task)['artifact_id'];
+        $this->assertTrue($this->container['taskProjectMoveModel']->moveToProject($task, $this->otherProject));
+
+        $this->assertNull($this->procedure->artifactList($this->project)[0]['task_id']);
+        $this->assertNull($this->procedure->artifactGet($id)['task_id']);
+        $artifacts = $this->container['broadsideArtifactModel'];
+        $this->assertNull($artifacts->page($this->project, '', 0, 10, 0)[0]['task_id']);
+        $this->assertSame([], $artifacts->page($this->project, '', $task, 10, 0), 'A search by task does not confirm it either');
+
+        $state = $this->procedure->artifactListState($this->project);
+        $this->container['taskModel']->remove($task);
+        $this->assertSame($state, $this->procedure->artifactListState($this->project), 'Nor does removing it there');
+    }
+
     public function testListStateChangesWithEveryChangeToTheListAndOnlyThen(): void
     {
         $task = $this->container['taskCreationModel']->create(['title' => 'Linked', 'project_id' => $this->project]);

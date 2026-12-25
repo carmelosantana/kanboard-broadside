@@ -5,6 +5,8 @@
 - **For apps that show artifacts.** `artifactListState(project_id)` returns a short text that changes whenever `artifactList` would answer something else. An app can ask often and call `artifactList` only when it differs.
 - `artifactList` also returns each artifact's `task_id`, or null.
 - Broadside announces itself to Beige Code through ModMenu 1.14 (`beige:addons`). Nothing changes without it.
+- An artifact names its linked task only while the task is in the artifact's project. After a move to another
+  project, `task_id` is null in the JSON-RPC and MCP answers.
 
 ## 1.4.0 — 2026-12-19
 

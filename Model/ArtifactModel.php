@@ -6,6 +6,7 @@ use InvalidArgumentException;
 use Kanboard\Core\Base;
 use Kanboard\Core\Controller\AccessForbiddenException;
 use PDO;
+use PDOStatement;
 use Throwable;
 
 /** Artifact storage and share link management. */
@@ -88,12 +89,24 @@ class ArtifactModel extends Base
 
     public function find(int $id): ?array
     {
-        return $this->db->table('broadside_artifacts')->eq('id', $id)->eq('is_removed', 0)->findOne();
+        return $this->live('a.id = ?', [$id])->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
     public function findByShareToken(string $token): ?array
     {
-        return $this->db->table('broadside_artifacts')->eq('share_token', $token)->eq('is_removed', 0)->findOne();
+        return $this->live('a.share_token = ?', [$token])->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /**
+     * Artifacts that were not removed. A task can move to a project the reader may not see, so `task_id` is
+     * the linked task only while it is in the artifact's project. The later column of that name wins.
+     */
+    private function live(string $where, array $params): PDOStatement
+    {
+        return $this->db->execute('SELECT a.*, u.username AS publisher_username, t.id AS task_id
+            FROM broadside_artifacts a LEFT JOIN users u ON u.id = a.creator_id
+            LEFT JOIN tasks t ON t.id = a.task_id AND t.project_id = a.project_id
+            WHERE a.is_removed = 0 AND '.$where, $params);
     }
 
     public function getVersion(int $id, int $number): ?string
@@ -106,8 +119,7 @@ class ArtifactModel extends Base
 
     public function listByProject(int $projectId): array
     {
-        return $this->db->table('broadside_artifacts')->eq('project_id', $projectId)->eq('is_removed', 0)
-            ->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->findAll();
+        return $this->live('a.project_id = ? ORDER BY a.updated_at DESC, a.id DESC', [$projectId])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     /**
@@ -116,8 +128,9 @@ class ArtifactModel extends Base
      */
     public function listState(int $projectId): string
     {
-        $rows = $this->db->execute('SELECT a.id, a.current_version, a.updated_at, a.task_id, u.username
+        $rows = $this->db->execute('SELECT a.id, a.current_version, a.updated_at, t.id, u.username
             FROM broadside_artifacts a LEFT JOIN users u ON u.id = a.creator_id
+            LEFT JOIN tasks t ON t.id = a.task_id AND t.project_id = a.project_id
             WHERE a.project_id = ? AND a.is_removed = 0 ORDER BY a.id', [$projectId])->fetchAll(PDO::FETCH_NUM);
 
         return substr(hash('sha256', serialize($rows)), 0, 16);
@@ -126,17 +139,14 @@ class ArtifactModel extends Base
     /** One page of the project's artifacts in the order of the Artifacts tab, with the publisher's username. */
     public function page(int $projectId, string $search, int $taskId, int $limit, int $offset): array
     {
-        $sql = 'SELECT a.*, u.username AS publisher_username
-                FROM broadside_artifacts a LEFT JOIN users u ON u.id = a.creator_id
-                WHERE a.project_id = ? AND a.is_removed = 0'.($taskId === 0 ? '' : ' AND a.task_id = ?')
-            .' ORDER BY a.updated_at DESC, a.id DESC';
+        $where = 'a.project_id = ?'.($taskId === 0 ? '' : ' AND t.id = ?').' ORDER BY a.updated_at DESC, a.id DESC';
         $params = $taskId === 0 ? [$projectId] : [$projectId, $taskId];
         $search = trim($search);
         if ($search === '') {
-            return $this->db->execute($sql." LIMIT $limit OFFSET $offset", $params)->fetchAll(PDO::FETCH_ASSOC);
+            return $this->live($where." LIMIT $limit OFFSET $offset", $params)->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        return array_slice(self::matching($this->db->execute($sql, $params)->fetchAll(PDO::FETCH_ASSOC), $search), $offset, $limit);
+        return array_slice(self::matching($this->live($where, $params)->fetchAll(PDO::FETCH_ASSOC), $search), $offset, $limit);
     }
 
     /** Artifacts with the text in their title. Done here because the databases fold case differently. */
